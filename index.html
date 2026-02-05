@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Controle de Produtos</title>
+  <style>
+    :root {
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --text: #1c1c1e;
+      --subtext: #6e6e73;
+      --primary: #007aff;
+    }
+
+    body.dark {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #ffffff;
+      --subtext: #a1a1a6;
+      --primary: #0a84ff;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 16px 20px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .container {
+      padding: 16px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    input {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: none;
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      color: var(--subtext);
+      font-weight: 500;
+    }
+
+    .toggle {
+      float: right;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--primary);
+    }
+
+    .profit {
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    Painel de Controle de Produtos
+    <span class="toggle" onclick="toggleTheme()">Alternar tema</span>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h3>Adicionar produto</h3>
+      <div class="row">
+        <input id="codigo" placeholder="Código (001)" />
+        <input id="nome" placeholder="Nome do produto" />
+        <input id="custo" type="number" placeholder="Preço de custo" />
+        <input id="venda" type="number" placeholder="Preço de venda" />
+      </div>
+      <button onclick="adicionarProduto()">Adicionar</button>
+    </div>
+
+    <div class="card">
+      <h3>Controle de vendas</h3>
+      <table id="tabela">
+        <thead>
+          <tr>
+            <th>+1</th>
+            <th>Código</th>
+            <th>Produto</th>
+            <th>Custo</th>
+            <th>Venda</th>
+            <th>Taxa Shopee<br>(14% + R$7)</th>
+            <th>Qtd. vendida</th>
+            <th>Lucro total</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Resumo geral</h3>
+      <table>
+        <tr>
+          <th>Total vendido</th>
+          <th>Faturamento bruto</th>
+          <th>Lucro total</th>
+        </tr>
+        <tr>
+          <td id="totalQtd">0</td>
+          <td id="totalFat">R$ 0,00</td>
+          <td id="totalLucro" class="profit">R$ 0,00</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+    }
+
+    function adicionarProduto() {
+      const codigo = document.getElementById('codigo').value;
+      const nome = document.getElementById('nome').value;
+      const custo = parseFloat(document.getElementById('custo').value);
+      const venda = parseFloat(document.getElementById('venda').value);
+
+      if (!codigo || !nome || isNaN(custo) || isNaN(venda)) return;
+
+      const tbody = document.querySelector('#tabela tbody');
+      const tr = document.createElement('tr');
+
+      tr.dataset.custo = custo;
+      tr.dataset.venda = venda;
+
+      tr.innerHTML = `
+        <td><button onclick="incrementar(this)">+1</button></td>
+        <td>${codigo}</td>
+        <td>${nome}</td>
+        <td>R$ ${custo.toFixed(2)}</td>
+        <td>R$ ${venda.toFixed(2)}</td>
+        <td class="taxa">R$ 0,00</td>
+        <td><input type="number" value="0" min="0" onchange="recalcular(this)"></td>
+        <td class="profit">R$ 0,00</td>
+      `;
+
+      tbody.appendChild(tr);
+
+      document.getElementById('codigo').value = '';
+      document.getElementById('nome').value = '';
+      document.getElementById('custo').value = '';
+      document.getElementById('venda').value = '';
+    }
+
+    function incrementar(btn) {
+      const row = btn.closest('tr');
+      const input = row.querySelector('input');
+      input.value = parseInt(input.value) + 1;
+      recalcular(input);
+    }
+
+    function recalcular(input) {
+      const row = input.closest('tr');
+      const qtd = parseInt(input.value);
+      const custo = parseFloat(row.dataset.custo);
+      const venda = parseFloat(row.dataset.venda);
+
+      const taxa = (venda * 0.14 + 7) * qtd;
+      const faturamento = venda * qtd;
+      const lucro = faturamento - (custo * qtd) - taxa;
+
+      row.querySelector('.taxa').innerText = 'R$ ' + taxa.toFixed(2);
+      row.querySelector('.profit').innerText = 'R$ ' + lucro.toFixed(2);
+
+      atualizarResumo();
+    }
+
+    function atualizarResumo() {
+      let totalQtd = 0;
+      let totalFat = 0;
+      let totalLucro = 0;
+
+      document.querySelectorAll('#tabela tbody tr').forEach(row => {
+        const qtd = parseInt(row.querySelector('input').value) || 0;
+        const venda = parseFloat(row.dataset.venda);
+        const custo = parseFloat(row.dataset.custo);
+
+        const taxa = (venda * 0.14 + 7) * qtd;
+        const faturamento = venda * qtd;
+        const lucro = faturamento - (custo * qtd) - taxa;
+
+        totalQtd += qtd;
+        totalFat += faturamento;
+        totalLucro += lucro;
+      });
+
+      document.getElementById('totalQtd').innerText = totalQtd;
+      document.getElementById('totalFat').innerText = 'R$ ' + totalFat.toFixed(2);
+      document.getElementById('totalLucro').innerText = 'R$ ' + totalLucro.toFixed(2);
+    }
+  </script>
+</body>
+</html>
